@@ -271,7 +271,8 @@ jobs:
                       continue
                   try:
                       await handler(SimpleNamespace(service=name, data={
-                          "entry_id": "test_entry"
+                          "entry_id": "test_entry",
+                          "minutes": 15,
                       }))
                   except ServiceValidationError:
                       pass
