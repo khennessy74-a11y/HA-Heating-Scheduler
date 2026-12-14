@@ -3,6 +3,7 @@ import pytest
 
 from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
+from custom_components.heating_scheduler import async_setup
 from custom_components.heating_scheduler.const import DOMAIN
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
