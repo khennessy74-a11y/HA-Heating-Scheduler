@@ -1,5 +1,4 @@
 """Timed heating controller tests using a small Home Assistant test double."""
-import asyncio
 import importlib.util
 from pathlib import Path
 import sys
@@ -45,6 +44,7 @@ def load(name):
 
 const = load("const")
 controller = load("heating_controller")
+TIMER = "timer.heating_display_timer"
 
 
 class FakeServices:
@@ -62,7 +62,10 @@ class FakeServices:
 class FakeHass:
     def __init__(self, states):
         self.data = {const.DOMAIN: {
-            "entry_a": {const.CONF_TARGET: "switch.heating"}
+            "entry_a": {
+                const.CONF_TARGET: "switch.heating",
+                const.CONF_TIMER_ENTITY: TIMER,
+            }
         }}
         self.states = types.SimpleNamespace(get=states.get)
         self.services = FakeServices()
@@ -86,7 +89,7 @@ class HeatingControllerTests(unittest.IsolatedAsyncioTestCase):
     async def test_unavailable_heating_switch_fails_closed(self):
         states = {
             "switch.heating": types.SimpleNamespace(state="unavailable"),
-            controller.TIMER_ENTITY: types.SimpleNamespace(state="idle"),
+            TIMER: types.SimpleNamespace(state="idle"),
         }
         hass = FakeHass(states)
         controller.async_register_heating_services(hass)
@@ -99,7 +102,7 @@ class HeatingControllerTests(unittest.IsolatedAsyncioTestCase):
     async def test_valid_start_turns_on_then_arms_timer(self):
         states = {
             "switch.heating": types.SimpleNamespace(state="off"),
-            controller.TIMER_ENTITY: types.SimpleNamespace(state="idle"),
+            TIMER: types.SimpleNamespace(state="idle"),
         }
         hass = FakeHass(states)
         controller.async_register_heating_services(hass)
@@ -112,14 +115,14 @@ class HeatingControllerTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(
             hass.services.calls[1][2],
-            {"entity_id": controller.TIMER_ENTITY, "duration": "0:45:00"},
+            {"entity_id": TIMER, "duration": "0:45:00"},
         )
         self.assertIn("entry_a", hass.data[const.DOMAIN][controller._ACTIVE])
 
     async def test_duration_must_be_five_minute_step(self):
         states = {
             "switch.heating": types.SimpleNamespace(state="off"),
-            controller.TIMER_ENTITY: types.SimpleNamespace(state="idle"),
+            TIMER: types.SimpleNamespace(state="idle"),
         }
         hass = FakeHass(states)
         controller.async_register_heating_services(hass)
@@ -131,13 +134,13 @@ class HeatingControllerTests(unittest.IsolatedAsyncioTestCase):
     async def test_duplicate_boost_is_rejected(self):
         states = {
             "switch.heating": types.SimpleNamespace(state="off"),
-            controller.TIMER_ENTITY: types.SimpleNamespace(state="idle"),
+            TIMER: types.SimpleNamespace(state="idle"),
         }
         hass = FakeHass(states)
         controller.async_register_heating_services(hass)
         handler, schema = hass.services.handlers[(const.DOMAIN, "start")]
         hass.data[const.DOMAIN][controller._ACTIVE] = {
-            "entry_a": {"target": "switch.heating", "timer": controller.TIMER_ENTITY}
+            "entry_a": {"target": "switch.heating", "timer": TIMER}
         }
         call = types.SimpleNamespace(data=schema({"entry_id": "entry_a", "minutes": 30}))
         with self.assertRaises(exceptions.ServiceValidationError):
