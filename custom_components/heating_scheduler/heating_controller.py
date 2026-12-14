@@ -72,8 +72,6 @@ def async_register_heating_services(hass: HomeAssistant) -> None:
         if entry_id in active:
             raise ServiceValidationError("A heating boost is already active for this system")
 
-        # Record intent before the calls so a rapid timer-finished event can
-        # never be mistaken for an unrelated timer.
         active[entry_id] = {"target": target, "timer": TIMER_ENTITY}
         try:
             await hass.services.async_call(
@@ -86,12 +84,18 @@ def async_register_heating_services(hass: HomeAssistant) -> None:
             )
         except Exception as err:
             active.pop(entry_id, None)
-            # Fail safe: if the timer could not be armed, do not leave heat on.
+            # Cancel any partially armed timer and fail safe by requesting OFF.
+            try:
+                await hass.services.async_call(
+                    "timer", "cancel", {"entity_id": TIMER_ENTITY}, blocking=True
+                )
+            except Exception:
+                _LOGGER.exception("Could not cancel timer after boost start failed")
             try:
                 await hass.services.async_call(
                     "switch", "turn_off", {"entity_id": target}, blocking=True
                 )
-            except Exception:  # pragma: no cover - HA logs underlying failure
+            except Exception:
                 _LOGGER.exception("Could not turn heating off after timer start failed")
             raise ServiceValidationError(
                 "Could not start the timed boost; heating OFF was requested"
@@ -103,12 +107,28 @@ def async_register_heating_services(hass: HomeAssistant) -> None:
         target = runtime[CONF_TARGET]
         active = hass.data[DOMAIN].setdefault(_ACTIVE, {})
         active.pop(entry_id, None)
-        await hass.services.async_call(
-            "timer", "cancel", {"entity_id": TIMER_ENTITY}, blocking=True
-        )
-        await hass.services.async_call(
-            "switch", "turn_off", {"entity_id": target}, blocking=True
-        )
+        # Heating OFF is the priority. Always attempt timer cancellation too.
+        switch_error = None
+        try:
+            await hass.services.async_call(
+                "switch", "turn_off", {"entity_id": target}, blocking=True
+            )
+        except Exception as err:
+            switch_error = err
+        try:
+            await hass.services.async_call(
+                "timer", "cancel", {"entity_id": TIMER_ENTITY}, blocking=True
+            )
+        except Exception as err:
+            if switch_error is None:
+                raise ServiceValidationError(
+                    "Heating OFF was requested, but the display timer could not be cancelled"
+                ) from err
+            _LOGGER.exception("Could not cancel display timer during heating cancellation")
+        if switch_error is not None:
+            raise ServiceValidationError(
+                "Could not turn the selected heating switch off"
+            ) from switch_error
 
     schema = vol.Schema({
         vol.Required("entry_id"): str,
