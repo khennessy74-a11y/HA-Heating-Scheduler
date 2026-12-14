@@ -13,6 +13,7 @@
   ],
   "documentation": "https://github.com/khennessy74-a11y/HA-Heating-Scheduler",
   "iot_class": "local_push",
+  "homeassistant": "2026.12.0",
   "issue_tracker": "https://github.com/khennessy74-a11y/HA-Heating-Scheduler/issues",
   "requirements": [],
   "version": "1.0.0-beta.6"
