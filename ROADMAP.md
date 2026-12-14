@@ -12,13 +12,17 @@
 - [x] Select a heating `switch.*` via configuration flow
 - [x] Prevent duplicate configuration of the same switch
 - [x] Store selected switch and user-facing label in the config entry
-- [ ] Start/stop with timer, switch confirmation and manual-OFF cancellation
+- [x] Add guarded timed start/cancel service with timer availability checks and manual-OFF cancellation
+- [x] Create or reuse a restorable display timer per configured heating system
+- [ ] Add persisted boost recovery and full restart/runtime confirmation tests
+- [ ] Verify switch state confirmation and timer-failure rollback on real Home Assistant
 - [ ] Scheduler Component add/edit/remove with ownership checks
 - [ ] Default schedule state enabled; optionally create disabled
 - [ ] Rename and enabled state change in a single edit
 - [ ] Protect against duplicate names and ambiguous entity identification
 - [ ] Restart behavior, concurrent actions and error reporting tests
-- [ ] Create and manage integration-owned helpers/entities without YAML
+- [x] Create and manage the display timer entity without YAML
+- [ ] Create remaining schedule helpers/entities without YAML
 - [ ] Add the integration dashboard and guided dashboard installation
 
 ## Mobile dashboard
@@ -43,7 +47,7 @@
 - [x] Check upstream Scheduler add/edit schema and one current version in CI
 - [ ] Check older supported Scheduler versions and real schedule identity lifecycle
 - [x] Hard-block schedule mutations pending registration and testing of heating_scheduler.start
-- [ ] Implement and validate heating_scheduler.start before considering removal of the write hard gate
+- [x] Implement initial heating_scheduler.start/cancel controller; runtime validation remains outstanding
 - [ ] Test the initially disabled schedule-create path for any activation window between add and turn_off; block release until verified
 - [x] Confirm state changes after switch enable/disable in isolated lifecycle simulation
 - [ ] Confirm those states using actual Scheduler Component in disposable HA
