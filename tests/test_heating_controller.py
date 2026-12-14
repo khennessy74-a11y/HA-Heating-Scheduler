@@ -77,6 +77,7 @@ class FakeHass:
                 "boost_active": False,
             },
         )
+        self.entry = entry
         self.config_entries = types.SimpleNamespace(
             async_get_entry=lambda entry_id: entry if entry_id == "entry_a" else None,
             async_update_entry=lambda item, data: setattr(item, "data", data),
@@ -138,6 +139,31 @@ class HeatingControllerTests(unittest.IsolatedAsyncioTestCase):
         for minutes in (4, 6, 241, "abc"):
             with self.subTest(minutes=minutes), self.assertRaises(vol.Invalid):
                 schema({"entry_id": "entry_a", "minutes": minutes})
+
+    async def test_interrupted_boost_with_idle_timer_requests_heating_off(self):
+        states = {
+            "switch.heating": types.SimpleNamespace(state="on"),
+            TIMER: types.SimpleNamespace(state="idle"),
+        }
+        hass = FakeHass(states)
+        hass.entry.data["boost_active"] = True
+        await controller.async_recover_interrupted_boost(hass, "entry_a")
+        self.assertFalse(hass.entry.data["boost_active"])
+        self.assertEqual(
+            [(domain, service) for domain, service, _, _ in hass.services.calls],
+            [("switch", "turn_off")],
+        )
+
+    async def test_live_restored_timer_keeps_boost_running(self):
+        states = {
+            "switch.heating": types.SimpleNamespace(state="on"),
+            TIMER: types.SimpleNamespace(state="active"),
+        }
+        hass = FakeHass(states)
+        hass.entry.data["boost_active"] = True
+        await controller.async_recover_interrupted_boost(hass, "entry_a")
+        self.assertTrue(hass.entry.data["boost_active"])
+        self.assertEqual(hass.services.calls, [])
 
     async def test_duplicate_boost_is_rejected(self):
         states = {
