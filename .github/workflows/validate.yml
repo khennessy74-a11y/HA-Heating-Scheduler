@@ -193,6 +193,12 @@ jobs:
               def __init__(self):
                   self.data = {"heating_scheduler": {"test_entry": {"target_entity": "switch.test_only"}}}
                   self.services = InMemoryServices()
+                  # The real HA state-change helper subscribes through the event bus.
+                  # Keep this isolated smoke harness hardware-free while providing
+                  # the minimal event-bus contract used during listener registration.
+                  self.bus = SimpleNamespace(
+                      async_listen=lambda *args, **kwargs: (lambda: None)
+                  )
                   self.entry = SimpleNamespace(domain="heating_scheduler", options={})
                   self.config_entries = SimpleNamespace(
                       async_get_entry=lambda key: self.entry if key == "test_entry" else None,
