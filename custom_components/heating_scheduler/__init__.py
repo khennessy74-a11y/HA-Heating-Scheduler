@@ -76,12 +76,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         async_setup_entry_controller(hass, entry.entry_id)
     )
 
-    if not await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS):
-        runtime = hass.data[DOMAIN].pop(entry.entry_id, {})
-        remove_listeners = runtime.get("remove_controller_listeners")
-        if remove_listeners:
-            remove_listeners()
-        return False
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     # Recover only after the timer platform has loaded and restored its state.
     await async_recover_interrupted_boost(hass, entry.entry_id)
