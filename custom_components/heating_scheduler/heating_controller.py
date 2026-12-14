@@ -160,7 +160,7 @@ def async_setup_entry_controller(hass: HomeAssistant, entry_id: str) -> Any:
     timer_entity = runtime[CONF_TIMER_ENTITY]
     active = hass.data[DOMAIN].setdefault(_ACTIVE, {})
     entry = hass.config_entries.async_get_entry(entry_id)
-    if entry is not None and entry.data.get("boost_active") is True:
+    if entry is not None and getattr(entry, "data", {}).get("boost_active") is True:
         active[entry_id] = {"target": target, "timer": timer_entity}
 
     @callback
