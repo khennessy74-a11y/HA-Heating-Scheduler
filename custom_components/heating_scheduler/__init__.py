@@ -37,10 +37,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         CONF_LABEL: entry.data.get(CONF_LABEL, "Heating"),
         CONF_TIMER_ENTITY: entry.data[CONF_TIMER_ENTITY],
     }
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Register listeners before the Timer platform is loaded so a restored
+    # timer that expires during startup cannot be missed.
     hass.data[DOMAIN][entry.entry_id]["remove_controller_listeners"] = (
         async_setup_entry_controller(hass, entry.entry_id)
     )
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     _LOGGER.info(
         "Heating Scheduler configured for %s with display timer %s",
         entry.data[CONF_TARGET],
