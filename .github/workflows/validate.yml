@@ -199,7 +199,9 @@ jobs:
                   self.bus = SimpleNamespace(
                       async_listen=lambda *args, **kwargs: (lambda: None)
                   )
-                  self.entry = SimpleNamespace(domain="heating_scheduler", options={})
+                  self.entry = SimpleNamespace(
+                      domain="heating_scheduler", options={}, data={}
+                  )
                   self.config_entries = SimpleNamespace(
                       async_get_entry=lambda key: self.entry if key == "test_entry" else None,
                   )
