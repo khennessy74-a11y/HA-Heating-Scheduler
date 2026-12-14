@@ -375,7 +375,7 @@ script:
           {% set ns = namespace(found=false) %}
           {% for item in states.switch %}
             {% if item.entity_id.startswith('switch.schedule_')
-                  and (item.attributes.friendly_name | default(item.name) | lower | trim) == (schedule_name | lower | trim)
+                  and (item.attributes.friendly_name | default(item.name) | regex_replace('^Scheduler\\s+', '', ignorecase=True) | lower | trim) == (schedule_name | lower | trim)
                   and 'script.heating_scheduled_run' in (state_attr(item.entity_id, 'entities') or []) %}
               {% set ns.found = true %}
             {% endif %}
@@ -388,7 +388,7 @@ script:
             {% set ns = namespace(entity_id='') %}
             {% for item in states.switch %}
               {% if item.entity_id.startswith('switch.schedule_')
-                    and (item.attributes.friendly_name | default(item.name) | lower | trim) == (schedule_name | lower | trim)
+                    and (item.attributes.friendly_name | default(item.name) | regex_replace('^Scheduler\\s+', '', ignorecase=True) | lower | trim) == (schedule_name | lower | trim)
                     and 'script.heating_scheduled_run' in (state_attr(item.entity_id, 'entities') or []) %}
                 {% set ns.entity_id = item.entity_id %}
               {% endif %}
@@ -555,7 +555,7 @@ script:
             {% set ns = namespace(found=false) %}
             {% for item in states.switch %}
               {% if item.entity_id.startswith('switch.schedule_')
-                    and (item.attributes.friendly_name | default(item.name) | lower | trim) == (schedule_name | lower | trim)
+                    and (item.attributes.friendly_name | default(item.name) | regex_replace('^Scheduler\\s+', '', ignorecase=True) | lower | trim) == (schedule_name | lower | trim)
                     and 'script.heating_scheduled_run' in (state_attr(item.entity_id, 'entities') or []) %}
                 {% set ns.found = true %}
               {% endif %}
@@ -572,7 +572,7 @@ script:
               {% set ns = namespace(entity_id='') %}
               {% for item in states.switch %}
                 {% if item.entity_id.startswith('switch.schedule_')
-                      and (item.attributes.friendly_name | default(item.name) | lower | trim) == (schedule_name | lower | trim)
+                      and (item.attributes.friendly_name | default(item.name) | regex_replace('^Scheduler\\s+', '', ignorecase=True) | lower | trim) == (schedule_name | lower | trim)
                       and 'script.heating_scheduled_run' in (state_attr(item.entity_id, 'entities') or []) %}
                   {% set ns.entity_id = item.entity_id %}
                 {% endif %}
