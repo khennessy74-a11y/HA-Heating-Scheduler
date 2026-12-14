@@ -167,6 +167,11 @@ class PortableContractTests(unittest.TestCase):
                             for step in create_steps))
         self.assertTrue(any("updated_schedule_entity" in str(step) for step in update_steps))
 
+    def test_renamed_scheduler_lookup_strips_friendly_name_prefix(self):
+        update = str(self.scripts["heating_update_schedule"]["sequence"])
+        self.assertGreaterEqual(update.count("regex_replace"), 2)
+        self.assertIn("^Scheduler\\\\s+", update)
+
     def test_no_duplicated_timer_helper_in_package(self):
         self.assertNotIn("timer", self.backend)
 
