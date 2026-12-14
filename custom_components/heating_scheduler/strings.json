@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Set up Heating Scheduler",
-        "description": "Choose the switch that turns your heating on and off. This preview saves your selection; automatic heating control is not enabled yet.",
+        "description": "Choose the switch that turns your heating on and off. Heating Scheduler will create or reuse a display timer for timed boosts.",
         "data": {
           "target_entity": "Your heating switch",
           "label": "Name this heating system"
