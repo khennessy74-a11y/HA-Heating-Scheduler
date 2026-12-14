@@ -146,7 +146,7 @@ class PortableContractTests(unittest.TestCase):
             self.assertEqual(len(entries), 1)
             self.assertEqual(entries[0]["entity_id"], "switch.schedule_*")
             self.assertEqual(entries[0]["attributes"]["entities"],
-                             "$*script.heating_scheduled_run*")
+                             "$$*script.heating_scheduled_run*")
 
 
     def test_schedule_enabled_toggle_is_loaded_and_applied(self):
