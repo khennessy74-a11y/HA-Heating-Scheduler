@@ -14,7 +14,7 @@ from .const import CONF_LABEL, CONF_TARGET, CONF_TIMER_ENTITY, DOMAIN
 class HeatingSchedulerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Configure one scheduler instance for a selected switch."""
 
-    VERSION = 1
+    VERSION = 2
 
     async def async_step_user(self, user_input=None):
         """Ask the user to select the switch controlled by this instance."""
