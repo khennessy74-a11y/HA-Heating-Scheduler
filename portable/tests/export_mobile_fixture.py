@@ -26,7 +26,7 @@ for name, field in (("heating-control", "status"), ("manage-schedules", "edit"))
         "gap": prop("grid", "row-gap"),
         "min_height": prop("card", "min-height"),
         "field_area": field_area,
-        "button": custom.get("card", {}).get("icon"),
+        "button": custom.get("card", {}).get("icon") if isinstance(custom, dict) else None,
         "mobile_columns": auto["card"].get("layout", {}).get("mediaquery", {})
             .get("(max-width: 600px)", {}).get("grid-template-columns"),
     }
