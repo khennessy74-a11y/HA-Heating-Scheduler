@@ -336,8 +336,7 @@ jobs:
           python-version: '3.13'
 
       - name: Install Home Assistant testing framework
-        run: python -m pip install --disable-pip-version-check pytest pytest-asyncio pytest-homeassistant-custom-component
-          python -m pip install --disable-pip-version-check --no-deps 'homeassistant @ git+https://github.com/home-assistant/core.git@2026.12.2'
+        run: python -m pip install --disable-pip-version-check pytest pytest-asyncio pytest-homeassistant-custom-component 'homeassistant @ git+https://github.com/home-assistant/core.git@2026.12.2'
 
       - name: Exercise runtime lifecycle without hardware
         run: timeout 240s python -m pytest runtime_tests -q -s
