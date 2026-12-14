@@ -17,6 +17,7 @@ from .read_only_api import async_register_read_only_service
 from .service_registration import async_register_schedule_services
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+PLATFORMS = ("timer",)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -69,6 +70,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN][entry.entry_id]["remove_controller_listeners"] = (
         async_setup_entry_controller(hass, entry.entry_id)
     )
+    # Register listeners before forwarding the Timer platform. This ensures
+    # a restored timer cannot finish before its completion listener is attached.
+    hass.data[DOMAIN][entry.entry_id]["remove_controller_listeners"] = (
+        async_setup_entry_controller(hass, entry.entry_id)
+    )
+
+    if not await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS):
+        runtime = hass.data[DOMAIN].pop(entry.entry_id, {})
+        remove_listeners = runtime.get("remove_controller_listeners")
+        if remove_listeners:
+            remove_listeners()
+        return False
+
+    # Recover only after the timer platform has loaded and restored its state.
     await async_recover_interrupted_boost(hass, entry.entry_id)
     _LOGGER.info(
         "Heating Scheduler configured for %s with display timer %s",
@@ -80,6 +95,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload platforms and listeners without switching heating on or off."""
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+
     runtime = hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
     if runtime:
         remove_listeners = runtime.get("remove_controller_listeners")
