@@ -1,10 +1,4 @@
-"""Fail-safe timed heating controller for a configured switch.
-
-The controller uses the existing shared timer entity. It never creates a
-second timer or assumes one exists. A start request is rejected unless the
-configured switch and timer are available. The timer's finished event turns
-the selected heating switch off; a manual OFF cancels the timer.
-"""
+"""Fail-safe timed heating controller for a configured switch."""
 from __future__ import annotations
 
 import logging
@@ -17,12 +11,11 @@ from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_track_state_change_event
 
-from .const import CONF_TARGET, DOMAIN
+from .const import CONF_TARGET, CONF_TIMER_ENTITY, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 SERVICE_START = "start"
 SERVICE_CANCEL = "cancel"
-TIMER_ENTITY = "timer.heating_display_timer"
 MINUTES_MIN = 5
 MINUTES_MAX = 240
 MINUTES_STEP = 5
@@ -54,32 +47,33 @@ def async_register_heating_services(hass: HomeAssistant) -> None:
         entry_id = call.data["entry_id"]
         _, runtime = _entry_for_call(hass, entry_id)
         target = runtime[CONF_TARGET]
+        timer_entity = runtime[CONF_TIMER_ENTITY]
         minutes = call.data["minutes"]
 
         if type(minutes) is not int or not MINUTES_MIN <= minutes <= MINUTES_MAX or minutes % MINUTES_STEP:
             raise ServiceValidationError("Duration must be between 5 and 240 minutes in 5-minute steps")
 
         target_state = hass.states.get(target)
-        timer_state = hass.states.get(TIMER_ENTITY)
+        timer_state = hass.states.get(timer_entity)
         if target_state is None or target_state.state in ("unknown", "unavailable"):
             raise ServiceValidationError("The selected heating switch is unavailable")
         if timer_state is None or timer_state.state in ("unknown", "unavailable"):
             raise ServiceValidationError(
-                f"Required timer {TIMER_ENTITY} is missing or unavailable"
+                f"Required timer {timer_entity} is missing or unavailable"
             )
 
         active = hass.data[DOMAIN].setdefault(_ACTIVE, {})
         if entry_id in active:
             raise ServiceValidationError("A heating boost is already active for this system")
 
-        active[entry_id] = {"target": target, "timer": TIMER_ENTITY}
+        active[entry_id] = {"target": target, "timer": timer_entity}
         try:
             await hass.services.async_call(
                 "switch", "turn_on", {"entity_id": target}, blocking=True
             )
             await hass.services.async_call(
                 "timer", "start",
-                {"entity_id": TIMER_ENTITY, "duration": _duration(minutes)},
+                {"entity_id": timer_entity, "duration": _duration(minutes)},
                 blocking=True,
             )
         except Exception as err:
@@ -87,7 +81,7 @@ def async_register_heating_services(hass: HomeAssistant) -> None:
             # Cancel any partially armed timer and fail safe by requesting OFF.
             try:
                 await hass.services.async_call(
-                    "timer", "cancel", {"entity_id": TIMER_ENTITY}, blocking=True
+                    "timer", "cancel", {"entity_id": timer_entity}, blocking=True
                 )
             except Exception:
                 _LOGGER.exception("Could not cancel timer after boost start failed")
@@ -105,8 +99,10 @@ def async_register_heating_services(hass: HomeAssistant) -> None:
         entry_id = call.data["entry_id"]
         _, runtime = _entry_for_call(hass, entry_id)
         target = runtime[CONF_TARGET]
+        timer_entity = runtime[CONF_TIMER_ENTITY]
         active = hass.data[DOMAIN].setdefault(_ACTIVE, {})
         active.pop(entry_id, None)
+
         # Heating OFF is the priority. Always attempt timer cancellation too.
         switch_error = None
         try:
@@ -117,7 +113,7 @@ def async_register_heating_services(hass: HomeAssistant) -> None:
             switch_error = err
         try:
             await hass.services.async_call(
-                "timer", "cancel", {"entity_id": TIMER_ENTITY}, blocking=True
+                "timer", "cancel", {"entity_id": timer_entity}, blocking=True
             )
         except Exception as err:
             if switch_error is None:
@@ -148,6 +144,7 @@ def async_setup_entry_controller(hass: HomeAssistant, entry_id: str) -> Any:
     """Attach manual-OFF and timer-finished cancellation listeners."""
     runtime = hass.data[DOMAIN][entry_id]
     target = runtime[CONF_TARGET]
+    timer_entity = runtime[CONF_TIMER_ENTITY]
     active = hass.data[DOMAIN].setdefault(_ACTIVE, {})
 
     @callback
@@ -164,13 +161,13 @@ def async_setup_entry_controller(hass: HomeAssistant, entry_id: str) -> Any:
         ):
             active.pop(entry_id, None)
             hass.async_create_task(hass.services.async_call(
-                "timer", "cancel", {"entity_id": TIMER_ENTITY}, blocking=True
+                "timer", "cancel", {"entity_id": timer_entity}, blocking=True
             ))
 
     @callback
     def on_timer_finished(event: Event) -> None:
-        """Only turn off heating when this entry owns the active timer."""
-        if event.data.get("entity_id") != TIMER_ENTITY:
+        """Only turn off heating when this entry owns its timer."""
+        if event.data.get("entity_id") != timer_entity:
             return
         boost = active.pop(entry_id, None)
         if boost is None:
