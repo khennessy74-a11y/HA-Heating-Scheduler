@@ -2,6 +2,13 @@
 # Reference implementation for Scheduler Component.
 # Requires a real switch.heating and timer.heating_display_timer.
 # Do NOT load concurrently with another Heating Scheduler controlling the same outlet.
+# Shared countdown displayed on the Heating Control dashboard.
+timer:
+  heating_display_timer:
+    name: Heating Display Timer
+    duration: "00:00:00"
+    restore: true
+
 input_text:
   heating_schedule_name:
     name: Schedule Name
@@ -510,20 +517,26 @@ automation:
       - action: timer.cancel
         target:
           entity_id: timer.heating_display_timer
-  - id: heating_scheduler_manual_off
-    alias: Heating - Stop Countdown When Switched Off
+  - id: heating_scheduler_cancel_boosts
+    alias: Cancel Boosts
+    description: Cancel any running manual boost scripts and the shared display timer when heating is switched off.
     triggers:
       - trigger: state
         entity_id: switch.heating
         to: "off"
-    conditions:
-      - condition: state
-        entity_id: timer.heating_display_timer
-        state: active
+    conditions: []
     actions:
+      - action: script.turn_off
+        target:
+          entity_id:
+            - script.1_hour_boost
+            - script.2_hour_boost
+            - script.30_minute_boost
+            - script.15_minute_boost
       - action: timer.cancel
         target:
           entity_id: timer.heating_display_timer
+    mode: single
   - id: heating_schedule_clear_success
     alias: Heating - Clear Saved Confirmation
     mode: restart

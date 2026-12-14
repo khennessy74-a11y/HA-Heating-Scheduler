@@ -10,7 +10,7 @@ A community Home Assistant heating scheduler project, developed on GitHub.
 
 The `portable/` folder contains a manual-install candidate:
 
-- A Home Assistant package with helpers, six scheduler scripts, four manual boost scripts, automations and timer handling.
+- A Home Assistant package with helpers, six scheduler scripts, four manual boost scripts, the Heating Display Timer helper, automations and timer handling.
 - The complete main Heating Control dashboard section, including four boost tiles, the Heating Schedules launcher, direct Heating switch and remaining-time timer.
 - Three scheduler pop-ups: Heating Control, Add/Edit and Manage Schedules.
 - Dependency-first installation, rollback and release-gate documentation.
@@ -23,7 +23,7 @@ The `custom_components/` tree is a separate, experimental integration track. It 
 
 ## Portable candidate dependencies
 
-**Backend first:** Home Assistant packages/scripts/automations/timer/template support; [Scheduler Component](https://github.com/nielsfaber/scheduler-component); a test `switch.*` entity; and `timer.heating_display_timer`.
+**Backend first:** Home Assistant packages/scripts/automations/timer/template support; [Scheduler Component](https://github.com/nielsfaber/scheduler-component); a test `switch.*` entity; and `timer.heating_display_timer` (defined in the package unless already provided by an existing helper).
 
 **Frontend cards first:** [Expander Card](https://github.com/Alia5/lovelace-expander-card), [Bubble Card](https://github.com/Clooos/Bubble-Card), [Mushroom Cards](https://github.com/piitaya/lovelace-mushroom), [Auto-Entities](https://github.com/thomasloven/lovelace-auto-entities), [Button Card](https://github.com/custom-cards/button-card), [Super Text Input](https://github.com/skavan/super-text-input), [Card Mod](https://github.com/thomasloven/lovelace-card-mod), and [Layout Card](https://github.com/thomasloven/lovelace-layout-card).
 

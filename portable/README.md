@@ -8,7 +8,7 @@ The YAML and package checks pass in CI, but the candidate has **not** yet been i
 
 ## Contents
 
-- `packages/heating_scheduler.yaml` — helpers, four manual boost scripts, six scheduler scripts, four automations and template validation sensor.
+- `packages/heating_scheduler.yaml` — helpers, four manual boost scripts, six scheduler scripts, the Heating Display Timer helper, four automations (including Cancel Boosts) and template validation sensor.
 - `dashboard/main-heating-section.yaml` — complete main dashboard section: four boost tiles, schedule launcher, Heating switch and remaining-time timer.
 - `dashboard/heating-control.yaml` — Heating Control pop-up (`#heatpop`).
 - `dashboard/add-edit-schedule.yaml` — Add/Edit pop-up (`#addheat`).
@@ -23,7 +23,7 @@ Follow **[INSTALL.md](INSTALL.md)** from beginning to end. The required order is
 1. Install the backend Scheduler Component and all listed Lovelace custom cards first.
 2. Restart / refresh Home Assistant as required and confirm the dependencies are loaded.
 3. Back up Home Assistant; use a disposable instance and spare test switch.
-4. Create `timer.heating_display_timer` once if it does not already exist.
+4. The package defines `timer.heating_display_timer` (Heating Display Timer); do not create a duplicate if it already exists.
 5. Install the package, enable packages, validate and restart.
 6. Confirm all ten `script.*` entities and the validation sensor exist.
 7. Add the main dashboard section and all three pop-ups as Manual cards in the same view.

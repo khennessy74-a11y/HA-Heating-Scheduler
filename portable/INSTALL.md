@@ -38,7 +38,7 @@ After installing the frontend cards, restart Home Assistant if HACS requests it,
 1. Back up your Home Assistant configuration.
 2. Use a separate/disposable Home Assistant instance for first installation. Keep your working Home Assistant heating configuration unchanged.
 3. Select a spare test switch. If it is not `switch.heating`, replace **every** `switch.heating` reference in `packages/heating_scheduler.yaml` with that test entity ID before installing. This candidate controls a `switch.*` entity; it does not directly control a `climate.*` entity.
-4. Create `timer.heating_display_timer` once, with restore enabled, unless it already exists.
+4. Check whether `timer.heating_display_timer` already exists. The package defines it; if you already have a helper with that entity ID, do not define a duplicate—keep your existing timer and omit the package `timer:` block.
 
 ## 3. Install the backend package
 

@@ -11,7 +11,7 @@
 
 ## Contents
 
-- `packages/heating_scheduler.yaml`: the backend (four manual boost scripts, six scheduler scripts, four automations and input helpers).
+- `packages/heating_scheduler.yaml`: the backend (four manual boost scripts, six scheduler scripts, the Heating Display Timer helper, four automations including Cancel Boosts, and input helpers).
 - `dashboard/main-heating-section.yaml`: complete main dashboard section with four boost tiles, Heating switch, timer and schedule launcher.
 - `dashboard/heating-control.yaml`: Heating Control pop-up.
 - `dashboard/add-edit-schedule.yaml`: shared creation/edit form.
