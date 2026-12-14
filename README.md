@@ -2,76 +2,55 @@
 
 A community Home Assistant heating scheduler project, developed on GitHub.
 
-> **Status: published and working.** The portable YAML package has been confirmed working by the project maintainer.
+> **Status: development / pre-release.** The portable YAML candidate remains the working reference. The Python integration is being prepared for HACS custom-repository installation and is not yet approved for controlling a live heating system.
 
-## Portable YAML package
+## HACS custom integration (in development)
 
-The `portable/` folder contains the ready-to-install manual YAML package:
+The intended installation experience is:
 
-- A Home Assistant package with helpers, six scheduler scripts, four manual boost scripts, automations and timer handling.
+1. Add this GitHub repository to HACS as a custom **Integration** repository.
+2. Install Heating Scheduler and restart Home Assistant.
+3. Open Settings → Devices & services → Add integration → Heating Scheduler.
+4. Select the Home Assistant switch that controls the heating.
+5. The integration will create and manage its own schedules, boost controls and timer.
+
+**Current preview milestone:** HACS repository metadata and the guided switch-selection flow are now in place on the development branch. The setup flow validates the selected switch and prevents configuring the same switch twice. At this stage, setup stores the selection only. Heating start/stop, schedule writes, automatic helpers and dashboard setup remain disabled or unfinished until the runtime controller passes its safety and Home Assistant integration tests.
+
+### Add as a HACS custom repository
+
+1. Open HACS → Integrations.
+2. Open the three-dot menu → Custom repositories.
+3. Add `https://github.com/khennessy74-a11y/HA-Heating-Scheduler`.
+4. Select **Integration** as the category and add it.
+5. Find **Heating Scheduler**, download it, and restart Home Assistant.
+6. Add the integration through Settings → Devices & services → Add integration.
+
+This is a development preview, not a live-heating release. Do not install it alongside the YAML scheduler on the same physical switch.
+
+## Portable YAML reference
+
+The `portable/` folder contains the existing manual-install reference implementation:
+
+- A Home Assistant package with helpers, scheduler scripts, four manual boost scripts, the Heating Display Timer, automations and timer handling.
 - The complete main Heating Control dashboard section, including four boost tiles, the Heating Schedules launcher, direct Heating switch and remaining-time timer.
 - Three scheduler pop-ups: Heating Control, Add/Edit and Manage Schedules.
-- Dependency-first installation, backup and rollback instructions.
+- Dependency-first installation, rollback and release-gate documentation.
 
-Start with **[portable/INSTALL.md](portable/INSTALL.md)**. Install the required HACS integration and frontend cards listed below before importing the package or dashboard YAML.
+Start with **[portable/INSTALL.md](portable/INSTALL.md)**. The portable bundle is manual YAML; it is not installed by HACS.
 
-## Required HACS Marketplace prerequisites
+## Portable candidate dependencies
 
-Install **all** items below before adding the Heating Scheduler YAML. The links open the matching repository in your own Home Assistant HACS/Marketplace installation. You must be logged in to Home Assistant with HACS installed.
+**Backend:** Home Assistant packages/scripts/automations/timer/template support; [Scheduler Component](https://github.com/nielsfaber/scheduler-component); a test `switch.*` entity; and `timer.heating_display_timer` (defined in the package unless already provided by an existing helper).
 
-### Backend integration
+**Frontend cards:** [Expander Card](https://github.com/Alia5/lovelace-expander-card), [Bubble Card](https://github.com/Clooos/Bubble-Card), [Mushroom Cards](https://github.com/piitaya/lovelace-mushroom), [Auto-Entities](https://github.com/thomasloven/lovelace-auto-entities), [Button Card](https://github.com/custom-cards/button-card), [Super Text Input](https://github.com/skavan/super-text-input), [Card Mod](https://github.com/thomasloven/lovelace-card-mod), and [Layout Card](https://github.com/thomasloven/lovelace-layout-card).
 
-| Requirement | Install | Purpose |
-|---|---|---|
-| **Scheduler Component** | [Open in HACS Marketplace](https://my.home-assistant.io/redirect/hacs_repository/?owner=nielsfaber&repository=scheduler-component&category=integration) · [Source](https://github.com/nielsfaber/scheduler-component) | Required backend integration. Provides the scheduler entities and `scheduler.add`, `scheduler.edit` and `scheduler.remove` actions used by the package. |
+## Safety / coexistence
 
-After installing Scheduler Component, restart Home Assistant, then go to **Settings → Devices & services → Add integration** and add **Scheduler**. Confirm the Scheduler actions/services are available before continuing.
+Do not operate the YAML scheduler and Python integration against the same physical switch at the same time. Both systems could independently turn it OFF. Keep the working Home Assistant configuration unchanged while the integration is developed and tested on a separate instance and spare switch.
 
-### Dashboard cards (HACS → Dashboard)
+Heating control is not a substitute for electrical, over-temperature or hardware protection. Use appropriately rated switches and heaters, with independent safety controls.
 
-| Required card | Install | Used for |
-|---|---|---|
-| **Expander Card** | [Open in HACS Marketplace](https://my.home-assistant.io/redirect/hacs_repository/?owner=Alia5&repository=lovelace-expander-card&category=plugin) · [Source](https://github.com/Alia5/lovelace-expander-card) | Expandable manual boost controls |
-| **Bubble Card** | [Open in HACS Marketplace](https://my.home-assistant.io/redirect/hacs_repository/?owner=Clooos&repository=Bubble-Card&category=plugin) · [Source](https://github.com/Clooos/Bubble-Card) | Schedule launcher and pop-ups |
-| **Mushroom Cards** | [Open in HACS Marketplace](https://my.home-assistant.io/redirect/hacs_repository/?owner=piitaya&repository=lovelace-mushroom&category=plugin) · [Source](https://github.com/piitaya/lovelace-mushroom) | Template cards in the pop-ups |
-| **Auto-Entities** | [Open in HACS Marketplace](https://my.home-assistant.io/redirect/hacs_repository/?owner=thomasloven&repository=lovelace-auto-entities&category=plugin) · [Source](https://github.com/thomasloven/lovelace-auto-entities) | Dynamic schedule lists |
-| **Button Card** | [Open in HACS Marketplace](https://my.home-assistant.io/redirect/hacs_repository/?owner=custom-cards&repository=button-card&category=plugin) · [Source](https://github.com/custom-cards/button-card) | Schedule rows and actions |
-| **Super Text Input** | [Open in HACS Marketplace](https://my.home-assistant.io/redirect/hacs_repository/?owner=skavan&repository=super-text-input&category=plugin) · [Source](https://github.com/skavan/super-text-input) | Add/Edit schedule form |
-| **Card Mod** | [Open in HACS Marketplace](https://my.home-assistant.io/redirect/hacs_repository/?owner=thomasloven&repository=lovelace-card-mod&category=plugin) · [Source](https://github.com/thomasloven/lovelace-card-mod) | Form styling |
-| **Layout Card** | [Open in HACS Marketplace](https://my.home-assistant.io/redirect/hacs_repository/?owner=thomasloven&repository=lovelace-layout-card&category=plugin) · [Source](https://github.com/thomasloven/lovelace-layout-card) | Responsive Manage Schedules layout |
-
-If a Marketplace link does not find a card, open HACS → Dashboard → ⋮ → **Custom repositories**, paste that card's GitHub source URL, select **Dashboard** as the category, and add/install it. Some repositories may already be listed in the default Marketplace catalogue.
-
-### Other Home Assistant prerequisites
-
-- Home Assistant packages, scripts, automations, timers and template entities enabled.
-- A target `switch.*` entity (the package defaults to `switch.heating`).
-- The `timer.heating_display_timer` helper/entity. Create it once if it does not already exist; do not create a duplicate.
-
-## Installation
-
-Follow **[portable/INSTALL.md](portable/INSTALL.md)** in order:
-
-1. Install HACS if it is not already installed.
-2. Install Scheduler Component and add the Scheduler integration.
-3. Install all eight required dashboard cards from HACS Marketplace.
-4. Restart Home Assistant / refresh frontend resources as instructed and confirm the dependencies are loaded.
-5. Back up Home Assistant, prepare the target switch and timer, then install the package YAML.
-6. Add the supplied dashboard cards and verify the controls.
-
-The portable package is a **manual YAML installation**, not a HACS custom integration. HACS is used to install its backend integration and frontend card dependencies; the package YAML and supplied dashboard card YAML are copied into Home Assistant manually.
-
-## Experimental Python integration
-
-The `custom_components/` tree is a separate, experimental integration track. It is not included in the portable YAML package and must not be installed alongside the YAML controller on the same physical switch.
-
-## Validation and safety
-
-The repository includes automated YAML, structure and representative browser-layout checks. The maintainer has also confirmed the portable package working. Always back up your configuration and verify operation with a safe test load before relying on it for heating.
-
-Do not operate the YAML scheduler and experimental Python integration against the same physical switch. Keep independent thermostat, over-temperature and electrical protections in place, and use appropriately rated switching hardware.
-
-See [portable/README.md](portable/README.md) for the package overview and [ROADMAP.md](ROADMAP.md) for planned work.
+See [portable/README.md](portable/README.md) for the YAML candidate overview and [ROADMAP.md](ROADMAP.md) for planned work.
 
 ## Support the project ☕
 
