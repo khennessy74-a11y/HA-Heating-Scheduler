@@ -15,6 +15,7 @@ from .heating_controller import (
 )
 from .read_only_api import async_register_read_only_service
 from .service_registration import async_register_schedule_services
+from .timer import async_ensure_timer
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -64,13 +65,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         CONF_LABEL: entry.data.get(CONF_LABEL, "Heating"),
         CONF_TIMER_ENTITY: entry.data.get(CONF_TIMER_ENTITY, "timer.heating_display_timer"),
     }
+    # Attach listeners before adding a managed timer: a restored timer can
+    # finish immediately during collection loading.
     hass.data[DOMAIN][entry.entry_id]["remove_controller_listeners"] = (
         async_setup_entry_controller(hass, entry.entry_id)
     )
 
-    # The built-in timer integration is YAML/helper configured, not a
-    # config-entry platform. Reuse the assigned timer entity; never forward
-    # this integration as a platform or create a duplicate helper.
+    await async_ensure_timer(
+        hass,
+        hass.data[DOMAIN][entry.entry_id][CONF_TIMER_ENTITY],
+        hass.data[DOMAIN][entry.entry_id][CONF_LABEL],
+    )
     await async_recover_interrupted_boost(hass, entry.entry_id)
     _LOGGER.info(
         "Heating Scheduler configured for %s with display timer %s",
