@@ -273,6 +273,20 @@ cards:
       layout: horizontal
       tap_action:
         action: none
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_select.heating_save_status
+        state: error
+    card:
+      type: custom:mushroom-legacy-template-card
+      primary: Schedule saved, but its enabled state could not be applied
+      secondary: Check the Scheduler switch and try enabling or disabling it manually.
+      icon: mdi:alert-circle-outline
+      icon_color: red
+      layout: horizontal
+      tap_action:
+        action: none
   - type: horizontal-stack
     cards:
       - type: custom:button-card
@@ -367,7 +381,7 @@ cards:
                     const status =
                       states['input_select.heating_save_status']?.state;
 
-                    return ['saved', 'duplicate', 'invalid'].includes(status);
+                    return ['saved', 'duplicate', 'invalid', 'error'].includes(status);
                   ]]]`,
                   timeout: '15s'
                 },
