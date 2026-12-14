@@ -61,6 +61,8 @@ def async_register_heating_services(hass: HomeAssistant) -> None:
             raise ServiceValidationError(
                 f"Required timer {timer_entity} is missing or unavailable"
             )
+        if timer_state.state in ("active", "paused"):
+            raise ServiceValidationError("The display timer is already running")
 
         active = hass.data[DOMAIN].setdefault(_ACTIVE, {})
         if entry_id in active:
@@ -169,11 +171,11 @@ def async_setup_entry_controller(hass: HomeAssistant, entry_id: str) -> Any:
         """Only turn off heating when this entry owns its timer."""
         if event.data.get("entity_id") != timer_entity:
             return
-        boost = active.pop(entry_id, None)
-        if boost is None:
-            return
+        # This timer is dedicated to this heating system. Always request OFF
+        # on completion, including a restored timer after a Home Assistant restart.
+        active.pop(entry_id, None)
         hass.async_create_task(hass.services.async_call(
-            "switch", "turn_off", {"entity_id": boost["target"]}, blocking=True
+            "switch", "turn_off", {"entity_id": target}, blocking=True
         ))
 
     remove_state_listener = async_track_state_change_event(
