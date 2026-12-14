@@ -232,7 +232,7 @@ async def async_recover_interrupted_boost(hass: HomeAssistant, entry_id: str) ->
     # listener was registered before timer restoration.
     if (
         timer_state is not None
-        and timer_state.state in ("active", "paused")
+        and timer_state.state == "active"
         and target_state is not None
         and target_state.state == "on"
     ):
