@@ -69,9 +69,17 @@ class FakeHass:
         }}
         self.states = types.SimpleNamespace(get=states.get)
         self.services = FakeServices()
-        entry = types.SimpleNamespace(domain=const.DOMAIN)
+        entry = types.SimpleNamespace(
+            domain=const.DOMAIN,
+            data={
+                const.CONF_TARGET: "switch.heating",
+                const.CONF_TIMER_ENTITY: TIMER,
+                "boost_active": False,
+            },
+        )
         self.config_entries = types.SimpleNamespace(
-            async_get_entry=lambda entry_id: entry if entry_id == "entry_a" else None
+            async_get_entry=lambda entry_id: entry if entry_id == "entry_a" else None,
+            async_update_entry=lambda item, data: setattr(item, "data", data),
         )
 
 
