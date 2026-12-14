@@ -20,12 +20,15 @@ async def unload_entry(hass, entry):
 async def test_real_hass_setup_unload_and_write_denial(hass, enable_custom_integrations):
     entry = MockConfigEntry(
         entry_id="disposable_test_entry", domain=DOMAIN,
-        data={"target_entity": "switch.disposable_test"},
+        data={"target_entity": "switch.disposable_test", "timer_entity": "timer.heating_display_timer_disposable"},
         options={"enable_schedule_writes": True},
     )
     hass.states.async_set("switch.disposable_test", "off")
     await setup_entry(hass, entry)
     assert hass.data[DOMAIN][entry.entry_id]["target_entity"] == "switch.disposable_test"
+    timer_state = hass.states.get("timer.heating_display_timer_disposable")
+    assert timer_state is not None
+    assert timer_state.attributes["restore"] is True
     for service in ("add_schedule", "edit_schedule", "remove_schedule"):
         assert hass.services.has_service(DOMAIN, service)
         payload = {"entry_id": entry.entry_id}
@@ -49,7 +52,7 @@ async def test_real_hass_setup_unload_and_write_denial(hass, enable_custom_integ
 async def test_repeated_entry_cycles_preserve_switch_and_denial(hass, enable_custom_integrations):
     entry = MockConfigEntry(
         entry_id="cycle_entry", domain=DOMAIN,
-        data={"target_entity": "switch.cycle_dummy"},
+        data={"target_entity": "switch.cycle_dummy", "timer_entity": "timer.heating_display_timer_cycle"},
         options={"enable_schedule_writes": True},
     )
     hass.states.async_set("switch.cycle_dummy", "off")
@@ -75,7 +78,7 @@ async def test_multiple_entries_remain_isolated(hass, enable_custom_integrations
     entries = [
         MockConfigEntry(
             entry_id=f"isolated_{i}", domain=DOMAIN,
-            data={"target_entity": f"switch.isolated_{i}"},
+            data={"target_entity": f"switch.isolated_{i}", "timer_entity": f"timer.heating_display_timer_isolated_{i}"},
             options={},
         )
         for i in range(2)
@@ -83,6 +86,7 @@ async def test_multiple_entries_remain_isolated(hass, enable_custom_integrations
     for entry in entries:
         hass.states.async_set(entry.data["target_entity"], "off")
         await setup_entry(hass, entry)
+        assert hass.states.get(entry.data["timer_entity"]) is not None
     await unload_entry(hass, entries[0])
     assert entries[0].entry_id not in hass.data[DOMAIN]
     assert entries[1].entry_id in hass.data[DOMAIN]
