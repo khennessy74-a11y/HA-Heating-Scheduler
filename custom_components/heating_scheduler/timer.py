@@ -9,7 +9,7 @@ from homeassistant.const import CONF_ID, CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import CONF_LABEL, CONF_TIMER_ENTITY, DOMAIN
+from .const import CONF_LABEL, CONF_TIMER_ENTITY
 
 
 async def async_setup_entry(
