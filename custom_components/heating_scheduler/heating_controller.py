@@ -45,7 +45,7 @@ def async_register_heating_services(hass: HomeAssistant) -> None:
 
     async def handle_start(call: ServiceCall) -> None:
         entry_id = call.data["entry_id"]
-        _, runtime = _entry_for_call(hass, entry_id)
+        _entry, runtime = _entry_for_call(hass, entry_id)
         target = runtime[CONF_TARGET]
         timer_entity = runtime[CONF_TIMER_ENTITY]
         minutes = call.data["minutes"]
@@ -68,6 +68,11 @@ def async_register_heating_services(hass: HomeAssistant) -> None:
         if entry_id in active:
             raise ServiceValidationError("A heating boost is already active for this system")
 
+        # Persist boost intent before switching on so an interrupted startup
+        # can recover safely instead of leaving heat running indefinitely.
+        hass.config_entries.async_update_entry(
+            _entry, data={**_entry.data, "boost_active": True}
+        )
         active[entry_id] = {"target": target, "timer": timer_entity}
         try:
             await hass.services.async_call(
@@ -80,6 +85,9 @@ def async_register_heating_services(hass: HomeAssistant) -> None:
             )
         except Exception as err:
             active.pop(entry_id, None)
+            hass.config_entries.async_update_entry(
+                _entry, data={**_entry.data, "boost_active": False}
+            )
             # Cancel any partially armed timer and fail safe by requesting OFF.
             try:
                 await hass.services.async_call(
@@ -99,11 +107,14 @@ def async_register_heating_services(hass: HomeAssistant) -> None:
 
     async def handle_cancel(call: ServiceCall) -> None:
         entry_id = call.data["entry_id"]
-        _, runtime = _entry_for_call(hass, entry_id)
+        _entry, runtime = _entry_for_call(hass, entry_id)
         target = runtime[CONF_TARGET]
         timer_entity = runtime[CONF_TIMER_ENTITY]
         active = hass.data[DOMAIN].setdefault(_ACTIVE, {})
         active.pop(entry_id, None)
+        hass.config_entries.async_update_entry(
+            _entry, data={**_entry.data, "boost_active": False}
+        )
 
         # Heating OFF is the priority. Always attempt timer cancellation too.
         switch_error = None
@@ -162,6 +173,11 @@ def async_setup_entry_controller(hass: HomeAssistant, entry_id: str) -> Any:
             and old_state.state != "off"
         ):
             active.pop(entry_id, None)
+            entry = hass.config_entries.async_get_entry(entry_id)
+            if entry is not None:
+                hass.config_entries.async_update_entry(
+                    entry, data={**entry.data, "boost_active": False}
+                )
             hass.async_create_task(hass.services.async_call(
                 "timer", "cancel", {"entity_id": timer_entity}, blocking=True
             ))
@@ -174,6 +190,11 @@ def async_setup_entry_controller(hass: HomeAssistant, entry_id: str) -> Any:
         # This timer is dedicated to this heating system. Always request OFF
         # on completion, including a restored timer after a Home Assistant restart.
         active.pop(entry_id, None)
+        entry = hass.config_entries.async_get_entry(entry_id)
+        if entry is not None:
+            hass.config_entries.async_update_entry(
+                entry, data={**entry.data, "boost_active": False}
+            )
         hass.async_create_task(hass.services.async_call(
             "switch", "turn_off", {"entity_id": target}, blocking=True
         ))
