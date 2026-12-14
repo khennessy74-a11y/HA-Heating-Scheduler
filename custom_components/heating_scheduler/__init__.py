@@ -31,6 +31,34 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     return True
 
 
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Add an owned display timer to entries created by earlier previews."""
+    if entry.version > 2:
+        return False
+    if entry.version < 2:
+        timer_entity = entry.data.get(CONF_TIMER_ENTITY)
+        if not timer_entity:
+            reserved = {
+                item.data.get(CONF_TIMER_ENTITY)
+                for item in hass.config_entries.async_entries(DOMAIN)
+                if item.entry_id != entry.entry_id and item.data.get(CONF_TIMER_ENTITY)
+            }
+            timer_entity = "timer.heating_display_timer"
+            if timer_entity in reserved:
+                suffix = entry.data[CONF_TARGET].split(".", 1)[1]
+                timer_entity = f"timer.heating_display_timer_{suffix}"
+                index = 2
+                while timer_entity in reserved:
+                    timer_entity = f"timer.heating_display_timer_{suffix}_{index}"
+                    index += 1
+        hass.config_entries.async_update_entry(
+            entry,
+            data={**entry.data, CONF_TIMER_ENTITY: timer_entity},
+            version=2,
+        )
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Load the selected switch and ensure its display timer exists."""
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
