@@ -239,6 +239,12 @@ cards:
                 color: var(--primary-text-color);
               {% endif %}
             }
+  - type: entities
+    show_header_toggle: false
+    entities:
+      - entity: input_boolean.heating_schedule_enabled
+        name: Enable schedule
+        icon: mdi:calendar-check
   - type: conditional
     conditions:
       - condition: state
