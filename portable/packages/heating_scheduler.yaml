@@ -37,7 +37,7 @@ input_select:
     initial: 1 hour
   heating_save_status:
     name: Heating Schedule Save Status
-    options: [idle, saving, saved, duplicate, invalid]
+    options: [idle, saving, saved, duplicate, invalid, error]
     initial: idle
 input_boolean:
   heating_day_mon:
@@ -417,7 +417,7 @@ script:
             target:
               entity_id: input_select.heating_save_status
             data:
-              option: invalid
+              option: error
           - stop: Schedule created but its Scheduler switch could not be found
       - action: script.heating_cancel_schedule
       - action: input_select.select_option
@@ -602,7 +602,7 @@ script:
             target:
               entity_id: input_select.heating_save_status
             data:
-              option: invalid
+              option: error
           - stop: Updated schedule switch could not be found
       - action: script.heating_cancel_schedule
       - action: input_select.select_option
