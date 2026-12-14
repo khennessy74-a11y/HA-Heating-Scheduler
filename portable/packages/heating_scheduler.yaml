@@ -54,6 +54,10 @@ input_boolean:
     name: Saturday
   heating_day_sun:
     name: Sunday
+  heating_schedule_enabled:
+    name: Enable schedule
+    icon: mdi:calendar-check
+    initial: true
 script:
   # Manual boost presets. Each starts the shared display timer and ends heating.
   '15_minute_boost':
@@ -195,6 +199,9 @@ script:
             - action: input_boolean.turn_off
               target:
                 entity_id: "{{ repeat.item }}"
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.heating_schedule_enabled
       - action: input_text.set_value
         target:
           entity_id: input_text.heating_edit_selected
@@ -268,6 +275,18 @@ script:
                 - action: input_boolean.turn_off
                   target:
                     entity_id: "{{ 'input_boolean.heating_day_' ~ repeat.item }}"
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ not is_state(selected_schedule, 'off') }}"
+            sequence:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.heating_schedule_enabled
+        default:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.heating_schedule_enabled
       - action: input_select.select_option
         target:
           entity_id: input_select.heating_save_status
@@ -289,6 +308,7 @@ script:
           option: saving
       - variables:
           schedule_name: "{{ states('input_text.heating_schedule_name') | trim }}"
+          schedule_enabled: "{{ is_state('input_boolean.heating_schedule_enabled', 'on') }}"
           start_time: "{{ states('input_datetime.heating_new_on_time')[:5] }}"
           duration_minutes: >-
             {% set choices = {'15 minutes':15,'30 minutes':30,'45 minutes':45,'1 hour':60,
@@ -351,6 +371,54 @@ script:
                   service_data:
                     variables:
                       minutes: "{{ duration_minutes | int(0) }}"
+      - wait_template: >-
+          {% set ns = namespace(found=false) %}
+          {% for item in states.switch %}
+            {% if item.entity_id.startswith('switch.schedule_')
+                  and (item.attributes.friendly_name | default(item.name) | lower | trim) == (schedule_name | lower | trim)
+                  and 'script.heating_scheduled_run' in (state_attr(item.entity_id, 'entities') or []) %}
+              {% set ns.found = true %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.found }}
+        timeout: "00:00:10"
+        continue_on_timeout: true
+      - variables:
+          created_schedule_entity: >-
+            {% set ns = namespace(entity_id='') %}
+            {% for item in states.switch %}
+              {% if item.entity_id.startswith('switch.schedule_')
+                    and (item.attributes.friendly_name | default(item.name) | lower | trim) == (schedule_name | lower | trim)
+                    and 'script.heating_scheduled_run' in (state_attr(item.entity_id, 'entities') or []) %}
+                {% set ns.entity_id = item.entity_id %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.entity_id }}
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ created_schedule_entity | trim != '' and schedule_enabled | bool(false) }}"
+            sequence:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ created_schedule_entity }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ created_schedule_entity | trim != '' and not (schedule_enabled | bool(false)) }}"
+            sequence:
+              - action: switch.turn_off
+                target:
+                  entity_id: "{{ created_schedule_entity }}"
+      - if:
+          - condition: template
+            value_template: "{{ created_schedule_entity | trim == '' }}"
+        then:
+          - action: input_select.select_option
+            target:
+              entity_id: input_select.heating_save_status
+            data:
+              option: invalid
+          - stop: Schedule created but its Scheduler switch could not be found
       - action: script.heating_cancel_schedule
       - action: input_select.select_option
         target:
@@ -385,6 +453,7 @@ script:
       - variables:
           selected_schedule: "{{ states('input_text.heating_edit_selected') | trim }}"
           schedule_name: "{{ states('input_text.heating_schedule_name') | trim }}"
+          schedule_enabled: "{{ is_state('input_boolean.heating_schedule_enabled', 'on') }}"
           start_time: "{{ states('input_datetime.heating_new_on_time')[:5] }}"
           duration_minutes: >-
             {% set choices = {'15 minutes':15,'30 minutes':30,'45 minutes':45,'1 hour':60,
@@ -479,6 +548,62 @@ script:
                       service_data:
                         variables:
                           minutes: "{{ duration_minutes | int(0) }}"
+      - wait_template: >-
+          {% if not (name_changed | bool(false)) %}
+            {{ selected_schedule in (states.switch | map(attribute='entity_id') | list) }}
+          {% else %}
+            {% set ns = namespace(found=false) %}
+            {% for item in states.switch %}
+              {% if item.entity_id.startswith('switch.schedule_')
+                    and (item.attributes.friendly_name | default(item.name) | lower | trim) == (schedule_name | lower | trim)
+                    and 'script.heating_scheduled_run' in (state_attr(item.entity_id, 'entities') or []) %}
+                {% set ns.found = true %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.found }}
+          {% endif %}
+        timeout: "00:00:10"
+        continue_on_timeout: true
+      - variables:
+          updated_schedule_entity: >-
+            {% if not (name_changed | bool(false)) %}
+              {{ selected_schedule }}
+            {% else %}
+              {% set ns = namespace(entity_id='') %}
+              {% for item in states.switch %}
+                {% if item.entity_id.startswith('switch.schedule_')
+                      and (item.attributes.friendly_name | default(item.name) | lower | trim) == (schedule_name | lower | trim)
+                      and 'script.heating_scheduled_run' in (state_attr(item.entity_id, 'entities') or []) %}
+                  {% set ns.entity_id = item.entity_id %}
+                {% endif %}
+              {% endfor %}
+              {{ ns.entity_id }}
+            {% endif %}
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ updated_schedule_entity | trim != '' and schedule_enabled | bool(false) }}"
+            sequence:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ updated_schedule_entity }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ updated_schedule_entity | trim != '' and not (schedule_enabled | bool(false)) }}"
+            sequence:
+              - action: switch.turn_off
+                target:
+                  entity_id: "{{ updated_schedule_entity }}"
+      - if:
+          - condition: template
+            value_template: "{{ updated_schedule_entity | trim == '' }}"
+        then:
+          - action: input_select.select_option
+            target:
+              entity_id: input_select.heating_save_status
+            data:
+              option: invalid
+          - stop: Updated schedule switch could not be found
       - action: script.heating_cancel_schedule
       - action: input_select.select_option
         target:
