@@ -62,7 +62,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
         CONF_TARGET: entry.data[CONF_TARGET],
         CONF_LABEL: entry.data.get(CONF_LABEL, "Heating"),
-        CONF_TIMER_ENTITY: entry.data[CONF_TIMER_ENTITY],
+        CONF_TIMER_ENTITY: entry.data.get(CONF_TIMER_ENTITY, "timer.heating_display_timer"),
     }
     # Register listeners before the Timer platform is loaded so a restored
     # timer that expires during startup cannot be missed.
