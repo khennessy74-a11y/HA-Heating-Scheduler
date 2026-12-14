@@ -27,7 +27,7 @@ cards:
             name: |
               [[[
                 return (entity.attributes.friendly_name || entity.entity_id)
-                  .replace(/^Scheduler\\s+/i, '');
+                  .replace(/^Scheduler\s+/i, '');
               ]]]
             icon: mdi:av-timer
             show_name: true
