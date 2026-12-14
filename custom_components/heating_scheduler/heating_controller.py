@@ -144,7 +144,7 @@ def async_register_heating_services(hass: HomeAssistant) -> None:
         vol.Required("minutes"): vol.All(
             vol.Coerce(int),
             vol.Range(min=MINUTES_MIN, max=MINUTES_MAX),
-            lambda value: value % MINUTES_STEP == 0,
+            vol.In(tuple(range(MINUTES_MIN, MINUTES_MAX + 1, MINUTES_STEP))),
         ),
     })
     cancel_schema = vol.Schema({vol.Required("entry_id"): str})
