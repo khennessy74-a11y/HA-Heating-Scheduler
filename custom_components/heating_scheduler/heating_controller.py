@@ -159,6 +159,9 @@ def async_setup_entry_controller(hass: HomeAssistant, entry_id: str) -> Any:
     target = runtime[CONF_TARGET]
     timer_entity = runtime[CONF_TIMER_ENTITY]
     active = hass.data[DOMAIN].setdefault(_ACTIVE, {})
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is not None and entry.data.get("boost_active") is True:
+        active[entry_id] = {"target": target, "timer": timer_entity}
 
     @callback
     def on_switch_change(event: Event) -> None:
@@ -210,3 +213,50 @@ def async_setup_entry_controller(hass: HomeAssistant, entry_id: str) -> Any:
         active.pop(entry_id, None)
 
     return remove_listeners
+
+
+
+async def async_recover_interrupted_boost(hass: HomeAssistant, entry_id: str) -> None:
+    """Fail safe if a persisted boost did not survive Home Assistant startup."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    runtime = hass.data.get(DOMAIN, {}).get(entry_id)
+    if entry is None or runtime is None or entry.data.get("boost_active") is not True:
+        return
+
+    target = runtime[CONF_TARGET]
+    timer_entity = runtime[CONF_TIMER_ENTITY]
+    timer_state = hass.states.get(timer_entity)
+    target_state = hass.states.get(target)
+
+    # A live timer and an ON switch can continue normally; its completion
+    # listener was registered before timer restoration.
+    if (
+        timer_state is not None
+        and timer_state.state in ("active", "paused")
+        and target_state is not None
+        and target_state.state == "on"
+    ):
+        return
+
+    active = hass.data[DOMAIN].setdefault(_ACTIVE, {})
+    active.pop(entry_id, None)
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, "boost_active": False}
+    )
+
+    if timer_state is not None and timer_state.state in ("active", "paused"):
+        try:
+            await hass.services.async_call(
+                "timer", "cancel", {"entity_id": timer_entity}, blocking=True
+            )
+        except Exception:
+            _LOGGER.exception("Could not cancel an interrupted heating timer")
+
+    # If HA stopped between turning heat on and arming/restoring the timer,
+    # or the timer elapsed while HA was offline, request heating OFF.
+    try:
+        await hass.services.async_call(
+            "switch", "turn_off", {"entity_id": target}, blocking=True
+        )
+    except Exception:
+        _LOGGER.exception("Could not turn heating off during boost recovery")
