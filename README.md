@@ -14,7 +14,7 @@ The intended installation experience is:
 4. Select the Home Assistant switch that controls the heating.
 5. The integration will create and manage its own schedules, boost controls and timer.
 
-**Current preview milestone:** HACS repository metadata and the guided switch-selection flow are now in place on the development branch. The setup flow validates the selected switch and prevents configuring the same switch twice. At this stage, setup stores the selection only. Heating start/stop, schedule writes, automatic helpers and dashboard setup remain disabled or unfinished until the runtime controller passes its safety and Home Assistant integration tests.
+**Current preview milestone:** HACS repository metadata, guided switch selection, a timed start/cancel controller, and automatic display-timer creation/reuse are in place on the development branch. The setup flow validates the selected switch and prevents configuring the same switch twice. Timed start checks the selected switch and timer, turns heating on, starts the countdown, and requests heating OFF if the timer cannot be armed. Manual OFF cancels the timer; timer completion requests heating OFF. Schedule mutations remain hard-disabled, and the dashboard is not yet installed automatically. These controller changes still require Home Assistant runtime tests before use with a live heater.
 
 ### Add as a HACS custom repository
 
@@ -40,7 +40,7 @@ Start with **[portable/INSTALL.md](portable/INSTALL.md)**. The portable bundle i
 
 ## Portable candidate dependencies
 
-**Backend:** Home Assistant packages/scripts/automations/timer/template support; [Scheduler Component](https://github.com/nielsfaber/scheduler-component); a test `switch.*` entity; and `timer.heating_display_timer` (defined in the package unless already provided by an existing helper).
+**Backend:** Home Assistant timer support and [Scheduler Component](https://github.com/nielsfaber/scheduler-component) for the portable YAML candidate. The Python integration creates its own restorable display timer when one is not already present, or reuses the existing `timer.heating_display_timer` helper.
 
 **Frontend cards:** [Expander Card](https://github.com/Alia5/lovelace-expander-card), [Bubble Card](https://github.com/Clooos/Bubble-Card), [Mushroom Cards](https://github.com/piitaya/lovelace-mushroom), [Auto-Entities](https://github.com/thomasloven/lovelace-auto-entities), [Button Card](https://github.com/custom-cards/button-card), [Super Text Input](https://github.com/skavan/super-text-input), [Card Mod](https://github.com/thomasloven/lovelace-card-mod), and [Layout Card](https://github.com/thomasloven/lovelace-layout-card).
 
