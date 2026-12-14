@@ -3,9 +3,7 @@ import pytest
 
 from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
-from custom_components.heating_scheduler import async_setup, async_setup_entry, async_unload_entry
 from custom_components.heating_scheduler.const import DOMAIN
-from types import SimpleNamespace
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 
@@ -28,8 +26,7 @@ async def test_read_only_schedule_list_uses_entry_ownership(hass, enable_custom_
         "actions": [{"service": "heating_scheduler.start",
                      "service_data": {"entry_id": "another_entry", "minutes": 15}}],
     })
-    assert await async_setup(hass, {})
-    assert await async_setup_entry(hass, entry)
+    assert await hass.config_entries.async_setup(entry.entry_id)
     assert hass.services.has_service(DOMAIN, "list_schedules")
     result = await hass.services.async_call(
         DOMAIN, "list_schedules", {"entry_id": entry.entry_id},
@@ -42,7 +39,7 @@ async def test_read_only_schedule_list_uses_entry_ownership(hass, enable_custom_
     assert result["items"][0]["edit_action"] is None
     assert result["items"][0]["delete_action"] is None
     assert hass.states.get("switch.disposable_heater").state == "off"
-    assert await async_unload_entry(hass, entry)
+    assert await hass.config_entries.async_unload(entry.entry_id)
     with pytest.raises(HomeAssistantError):
         await hass.services.async_call(
             DOMAIN, "list_schedules", {"entry_id": entry.entry_id},
