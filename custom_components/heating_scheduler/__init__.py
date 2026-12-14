@@ -73,7 +73,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _LOGGER.info(
         "Heating Scheduler configured for %s with display timer %s",
         entry.data[CONF_TARGET],
-        entry.data[CONF_TIMER_ENTITY],
+        hass.data[DOMAIN][entry.entry_id][CONF_TIMER_ENTITY],
     )
     return True
 
