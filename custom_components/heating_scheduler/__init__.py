@@ -10,6 +10,7 @@ from homeassistant.helpers import config_validation as cv
 
 from .const import CONF_LABEL, CONF_TARGET, CONF_TIMER_ENTITY, DOMAIN
 from .heating_controller import (
+    async_recover_interrupted_boost,
     async_register_heating_services,
     async_setup_entry_controller,
 )
@@ -43,6 +44,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         async_setup_entry_controller(hass, entry.entry_id)
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await async_recover_interrupted_boost(hass, entry.entry_id)
     _LOGGER.info(
         "Heating Scheduler configured for %s with display timer %s",
         entry.data[CONF_TARGET],
