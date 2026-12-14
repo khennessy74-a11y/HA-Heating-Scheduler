@@ -105,7 +105,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Install Home Assistant schema dependencies
-        run: python -m pip install --disable-pip-version-check homeassistant
+        run: python -m pip install --disable-pip-version-check 'homeassistant @ git+https://github.com/home-assistant/core.git@2026.12.2'
       - name: Fetch isolated Scheduler Component source
         run: git clone --depth=1 https://github.com/nielsfaber/scheduler-component.git /tmp/scheduler-component
       - name: Validate bridge payload against actual upstream schemas
@@ -337,6 +337,7 @@ jobs:
 
       - name: Install Home Assistant testing framework
         run: python -m pip install --disable-pip-version-check pytest pytest-asyncio pytest-homeassistant-custom-component
+          python -m pip install --disable-pip-version-check --no-deps 'homeassistant @ git+https://github.com/home-assistant/core.git@2026.12.2'
 
       - name: Exercise runtime lifecycle without hardware
         run: timeout 240s python -m pytest runtime_tests -q -s
