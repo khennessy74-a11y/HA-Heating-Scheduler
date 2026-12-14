@@ -93,8 +93,7 @@ class PortableContractTests(unittest.TestCase):
         steps = self.scripts["heating_update_schedule"]["sequence"]
         assert any("duplicate_name" in str(x) for x in steps)
         choices = [x["choose"] for x in steps if "choose" in x]
-        self.assertEqual(len(choices), 1)
-        self.assertIn("scheduler.edit", str(choices[0]))
+        self.assertTrue(any("scheduler.edit" in str(choice) for choice in choices))
         self.assertFalse(any(x.get("action") == "scheduler.add" for x in steps))
 
     def test_timer_finished_and_restart_request_off(self):
@@ -115,13 +114,18 @@ class PortableContractTests(unittest.TestCase):
                             for x in steps))
 
     def test_mobile_actions_have_dedicated_grid_rows(self):
-        for dashboard, field in ((self.heat, "delete"), (self.manage, "edit")):
-            auto = next(x for x in dashboard["cards"] if x["type"] == "custom:auto-entities")
-            styles = auto["filter"]["include"][0]["options"]["styles"]
-            areas = styles["grid"][0]["grid-template-areas"]
-            self.assertIn('"l l"', areas)
-            self.assertIn(f'". {field}"', areas)
-            self.assertIn({"grid-area": field}, styles["custom_fields"][field])
+        heat_auto = next(x for x in self.heat["cards"] if x["type"] == "custom:auto-entities")
+        heat_styles = heat_auto["filter"]["include"][0]["options"]["styles"]
+        heat_areas = heat_styles["grid"][0]["grid-template-areas"]
+        self.assertIn('"i n status"', heat_areas)
+        self.assertIn('"i l status"', heat_areas)
+        self.assertIn("status", heat_styles["custom_fields"])
+        manage_auto = next(x for x in self.manage["cards"] if x["type"] == "custom:auto-entities")
+        manage_styles = manage_auto["filter"]["include"][0]["options"]["styles"]
+        manage_areas = manage_styles["grid"][0]["grid-template-areas"]
+        self.assertIn('"l l"', manage_areas)
+        self.assertIn('". edit"', manage_areas)
+        self.assertIn({"grid-area": "edit"}, manage_styles["custom_fields"]["edit"])
         manage_card = next(x for x in self.manage["cards"] if x["type"] == "custom:auto-entities")
         self.assertEqual(manage_card["card"]["layout"]["mediaquery"]["(max-width: 600px)"]
                          ["grid-template-columns"], "1fr")
@@ -142,7 +146,31 @@ class PortableContractTests(unittest.TestCase):
             self.assertEqual(len(entries), 1)
             self.assertEqual(entries[0]["entity_id"], "switch.schedule_*")
             self.assertEqual(entries[0]["attributes"]["entities"],
-                             "$*script.heating_scheduled_run*")
+                             "$$*script.heating_scheduled_run*")
+
+
+    def test_schedule_enabled_toggle_is_loaded_and_applied(self):
+        self.assertIn("heating_schedule_enabled", self.backend["input_boolean"])
+        self.assertTrue(self.backend["input_boolean"]["heating_schedule_enabled"]["initial"])
+        self.assertTrue(any(
+            entity.get("entity") == "input_boolean.heating_schedule_enabled"
+            for card in self.form["cards"] if card.get("type") == "entities"
+            for entity in card.get("entities", [])
+        ))
+        load_steps = self.scripts["heating_load_schedule_for_edit"]["sequence"]
+        self.assertTrue(any("heating_schedule_enabled" in str(step) for step in load_steps))
+        create_steps = self.scripts["heating_create_schedule"]["sequence"]
+        update_steps = self.scripts["heating_update_schedule"]["sequence"]
+        self.assertTrue(any("switch.turn_on" in str(step) and "created_schedule_entity" in str(step)
+                            for step in create_steps))
+        self.assertTrue(any("switch.turn_off" in str(step) and "created_schedule_entity" in str(step)
+                            for step in create_steps))
+        self.assertTrue(any("updated_schedule_entity" in str(step) for step in update_steps))
+
+    def test_renamed_scheduler_lookup_strips_friendly_name_prefix(self):
+        update = str(self.scripts["heating_update_schedule"]["sequence"])
+        self.assertGreaterEqual(update.count("regex_replace"), 2)
+        self.assertIn("^Scheduler\\\\s+", update)
 
     def test_no_duplicated_timer_helper_in_package(self):
         self.assertNotIn("timer", self.backend)
