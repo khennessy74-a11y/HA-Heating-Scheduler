@@ -202,8 +202,16 @@ jobs:
                   self.entry = SimpleNamespace(
                       domain="heating_scheduler", options={}, data={}
                   )
+                  async def forward_entry_setups(entry, platforms):
+                      return None
+
+                  async def unload_platforms(entry, platforms):
+                      return True
+
                   self.config_entries = SimpleNamespace(
                       async_get_entry=lambda key: self.entry if key == "test_entry" else None,
+                      async_forward_entry_setups=forward_entry_setups,
+                      async_unload_platforms=unload_platforms,
                   )
 
           # Exercise actual integration setup / unload coroutines using installed
