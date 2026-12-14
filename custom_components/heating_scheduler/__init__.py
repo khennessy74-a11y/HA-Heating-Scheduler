@@ -1,8 +1,4 @@
-"""Heating Scheduler integration setup.
-
-Early GitHub development skeleton. This does not control heating or schedules.
-Do not point this development instance at your production heating switch.
-"""
+"""Heating Scheduler integration setup."""
 from __future__ import annotations
 
 import logging
@@ -11,9 +7,15 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 
-from .const import DOMAIN
-from .service_registration import async_register_schedule_services
+from .const import CONF_LABEL, CONF_TARGET, CONF_TIMER_ENTITY, DOMAIN
+from .heating_controller import (
+    async_recover_interrupted_boost,
+    async_register_heating_services,
+    async_setup_entry_controller,
+)
 from .read_only_api import async_register_read_only_service
+from .service_registration import async_register_schedule_services
+from .timer import async_ensure_timer
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -21,24 +23,73 @@ _LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
-    """Expose schedule management services, disabled unless explicitly opted in."""
+    """Register integration services once."""
+    async_register_heating_services(hass)
     async_register_schedule_services(hass)
     async_register_read_only_service(hass)
     return True
 
 
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Add a reserved display timer ID to entries created by earlier previews."""
+    if entry.version > 2:
+        return False
+    if entry.version < 2:
+        timer_entity = entry.data.get(CONF_TIMER_ENTITY)
+        if not timer_entity:
+            reserved = {
+                item.data.get(CONF_TIMER_ENTITY)
+                for item in hass.config_entries.async_entries(DOMAIN)
+                if item.entry_id != entry.entry_id and item.data.get(CONF_TIMER_ENTITY)
+            }
+            timer_entity = "timer.heating_display_timer"
+            if timer_entity in reserved:
+                suffix = entry.data[CONF_TARGET].split(".", 1)[1]
+                timer_entity = f"timer.heating_display_timer_{suffix}"
+                index = 2
+                while timer_entity in reserved:
+                    timer_entity = f"timer.heating_display_timer_{suffix}_{index}"
+                    index += 1
+        hass.config_entries.async_update_entry(
+            entry,
+            data={**entry.data, CONF_TIMER_ENTITY: timer_entity},
+            version=2,
+        )
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Store a config entry without starting heating or changing schedules."""
+    """Load the selected switch and attach controller listeners."""
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
-        "target_entity": entry.data["target_entity"],
+        CONF_TARGET: entry.data[CONF_TARGET],
+        CONF_LABEL: entry.data.get(CONF_LABEL, "Heating"),
+        CONF_TIMER_ENTITY: entry.data.get(CONF_TIMER_ENTITY, "timer.heating_display_timer"),
     }
-    _LOGGER.warning(
-        "Heating Scheduler preview: hardware controls are inactive; schedule writes are disabled by default"
+    # Attach listeners before adding a managed timer: a restored timer can
+    # finish immediately during collection loading.
+    hass.data[DOMAIN][entry.entry_id]["remove_controller_listeners"] = (
+        async_setup_entry_controller(hass, entry.entry_id)
+    )
+
+    await async_ensure_timer(
+        hass,
+        hass.data[DOMAIN][entry.entry_id][CONF_TIMER_ENTITY],
+        hass.data[DOMAIN][entry.entry_id][CONF_LABEL],
+    )
+    await async_recover_interrupted_boost(hass, entry.entry_id)
+    _LOGGER.info(
+        "Heating Scheduler configured for %s with display timer %s",
+        entry.data[CONF_TARGET],
+        hass.data[DOMAIN][entry.entry_id][CONF_TIMER_ENTITY],
     )
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Forget the config entry without affecting physical switches."""
-    hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+    """Unload listeners without switching heating on or off."""
+    runtime = hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+    if runtime:
+        remove_listeners = runtime.get("remove_controller_listeners")
+        if remove_listeners:
+            remove_listeners()
     return True

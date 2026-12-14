@@ -1,0 +1,68 @@
+name: Heating Scheduler integration checks
+
+on:
+  push:
+    branches:
+      - main
+      - feature/**
+      - fix/**
+    paths:
+      - "custom_components/heating_scheduler/**"
+      - "tests/**"
+      - "hacs.json"
+      - "pytest.ini"
+      - ".github/workflows/integration-checks.yml"
+  pull_request:
+    paths:
+      - "custom_components/heating_scheduler/**"
+      - "tests/**"
+      - "hacs.json"
+      - "pytest.ini"
+      - ".github/workflows/integration-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pytest pytest-asyncio voluptuous PyYAML
+
+      - name: Run integration regression tests
+        run: python -m pytest -q
+
+      - name: Compile integration
+        run: python -m compileall -q custom_components/heating_scheduler
+
+      - name: Validate JSON and YAML metadata
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import yaml
+
+          root = Path(".")
+          for path in (
+              root / "hacs.json",
+              root / "custom_components/heating_scheduler/manifest.json",
+              root / "custom_components/heating_scheduler/strings.json",
+              root / "custom_components/heating_scheduler/translations/en.json",
+          ):
+              json.loads(path.read_text(encoding="utf-8"))
+              print(f"JSON OK: {path}")
+
+          yaml.safe_load(
+              (root / "custom_components/heating_scheduler/services.yaml").read_text(encoding="utf-8")
+          )
+          print("YAML OK: services.yaml")
+          PY

@@ -105,7 +105,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Install Home Assistant schema dependencies
-        run: python -m pip install --disable-pip-version-check homeassistant
+        run: python -m pip install --disable-pip-version-check 'homeassistant @ git+https://github.com/home-assistant/core.git@2026.12.2'
       - name: Fetch isolated Scheduler Component source
         run: git clone --depth=1 https://github.com/nielsfaber/scheduler-component.git /tmp/scheduler-component
       - name: Validate bridge payload against actual upstream schemas
@@ -193,9 +193,25 @@ jobs:
               def __init__(self):
                   self.data = {"heating_scheduler": {"test_entry": {"target_entity": "switch.test_only"}}}
                   self.services = InMemoryServices()
-                  self.entry = SimpleNamespace(domain="heating_scheduler", options={})
+                  # The real HA state-change helper subscribes through the event bus.
+                  # Keep this isolated smoke harness hardware-free while providing
+                  # the minimal event-bus contract used during listener registration.
+                  self.bus = SimpleNamespace(
+                      async_listen=lambda *args, **kwargs: (lambda: None)
+                  )
+                  self.entry = SimpleNamespace(
+                      domain="heating_scheduler", options={}, data={}
+                  )
+                  async def forward_entry_setups(entry, platforms):
+                      return None
+
+                  async def unload_platforms(entry, platforms):
+                      return True
+
                   self.config_entries = SimpleNamespace(
                       async_get_entry=lambda key: self.entry if key == "test_entry" else None,
+                      async_forward_entry_setups=forward_entry_setups,
+                      async_unload_platforms=unload_platforms,
                   )
 
           # Exercise actual integration setup / unload coroutines using installed
@@ -257,13 +273,14 @@ jobs:
                   (name, pair)
                   for (domain, name), pair in local.services.handlers.items()
               ]:
-                  # Only write services are expected to reject an opted-in caller.
-                  # list_schedules is a deliberately permitted read-only service.
-                  if name == "list_schedules":
+                  # Only schedule mutation services are governed by this gate.
+                  # Heating boost start/cancel have their own runtime safeguards.
+                  if name not in _SCHEMAS:
                       continue
                   try:
                       await handler(SimpleNamespace(service=name, data={
-                          "entry_id": "test_entry"
+                          "entry_id": "test_entry",
+                          "minutes": 15,
                       }))
                   except ServiceValidationError:
                       pass
@@ -319,7 +336,7 @@ jobs:
           python-version: '3.13'
 
       - name: Install Home Assistant testing framework
-        run: python -m pip install --disable-pip-version-check pytest pytest-asyncio pytest-homeassistant-custom-component
+        run: python -m pip install --disable-pip-version-check pytest pytest-asyncio pytest-homeassistant-custom-component 'homeassistant @ git+https://github.com/home-assistant/core.git@2026.12.2'
 
       - name: Exercise runtime lifecycle without hardware
         run: timeout 240s python -m pytest runtime_tests -q -s

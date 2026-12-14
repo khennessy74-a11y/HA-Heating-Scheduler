@@ -2,17 +2,20 @@
   "config": {
     "step": {
       "user": {
-        "title": "Configure Heating Scheduler",
-        "description": "Development preview. Select a TEST switch only; scheduling is not active yet.",
+        "title": "Set up Heating Scheduler",
+        "description": "Choose the switch that turns your heating on and off. Heating Scheduler will create or reuse a display timer for timed boosts.",
         "data": {
-          "target_entity": "Heating switch (test device)",
-          "label": "Name"
+          "target_entity": "Your heating switch",
+          "label": "Name this heating system"
         }
       }
     },
     "error": {
-      "already_configured": "This switch already has a Heating Scheduler entry.",
-      "missing_entity": "The selected switch is unavailable."
+      "invalid_entity": "Please select a Home Assistant switch.",
+      "missing_entity": "That switch could not be found. Refresh and select it again."
+    },
+    "abort": {
+      "already_configured": "This switch already has a Heating Scheduler setup."
     }
   }
 }

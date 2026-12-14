@@ -1,94 +1,138 @@
-# Preview: schedule management only; physical heating start/stop are not registered.
-# All write services are disabled unless explicitly opted in.
-add_schedule:
-  name: Add heating schedule
+start:
+  name: Start timed heating
+  description: Turn on the selected heating switch and start its display countdown.
   fields:
     entry_id:
+      name: Heating Scheduler entry
       required: true
       selector:
         text: {}
-    name:
-      required: true
-      selector:
-        text: {}
-    start:
-      required: true
-      selector:
-        time: {}
-    weekdays:
-      required: true
-      selector:
-        select:
-          multiple: true
-          options: [mon, tue, wed, thu, fri, sat, sun]
     minutes:
+      name: Duration
+      description: Boost duration in minutes (5 to 240, in 5-minute steps).
       required: true
       selector:
         number:
-          min: 15
+          min: 5
           max: 240
-          step: 15
-    enabled:
-      required: false
-      default: true
-      selector:
-        boolean: {}
-edit_schedule:
-  name: Edit heating schedule
+          step: 5
+          mode: slider
+
+cancel:
+  name: Cancel heating
+  description: Turn off the selected heating switch and cancel its display countdown.
   fields:
     entry_id:
+      name: Heating Scheduler entry
       required: true
       selector:
         text: {}
-    entity_id:
-      required: true
-      selector:
-        entity:
-          domain: switch
-    name:
-      required: true
-      selector:
-        text: {}
-    start:
-      required: true
-      selector:
-        time: {}
-    weekdays:
-      required: true
-      selector:
-        select:
-          multiple: true
-          options: [mon, tue, wed, thu, fri, sat, sun]
-    minutes:
-      required: true
-      selector:
-        number:
-          min: 15
-          max: 240
-          step: 15
-    enabled:
-      required: false
-      default: true
-      selector:
-        boolean: {}
-remove_schedule:
-  name: Remove disabled heating schedule
-  fields:
-    entry_id:
-      required: true
-      selector:
-        text: {}
-    entity_id:
-      required: true
-      selector:
-        entity:
-          domain: switch
 
 list_schedules:
   name: List heating schedules
-  description: Read-only list of schedules belonging to one Heating Scheduler configuration entry.
+  description: Return schedules owned by the selected Heating Scheduler entry.
   fields:
     entry_id:
+      name: Heating Scheduler entry
       required: true
       selector:
-        text:
+        text: {}
+
+add_schedule:
+  name: Add heating schedule
+  description: Schedule creation is currently disabled pending runtime verification.
+  fields:
+    entry_id:
+      name: Heating Scheduler entry
+      required: true
+      selector:
+        text: {}
+    name:
+      name: Schedule name
+      required: true
+      selector:
+        text: {}
+    start:
+      name: Start time
+      required: true
+      selector:
+        time: {}
+    weekdays:
+      name: Weekdays
+      required: true
+      selector:
+        select:
+          multiple: true
+          options: [mon, tue, wed, thu, fri, sat, sun]
+    minutes:
+      name: Duration
+      required: true
+      selector:
+        number:
+          min: 15
+          max: 240
+          step: 15
+          mode: slider
+
+edit_schedule:
+  name: Edit heating schedule
+  description: Schedule editing is currently disabled pending runtime verification.
+  fields:
+    entry_id:
+      name: Heating Scheduler entry
+      required: true
+      selector:
+        text: {}
+    entity_id:
+      name: Schedule entity
+      required: true
+      selector:
+        entity:
+          domain: switch
+    name:
+      name: Schedule name
+      required: true
+      selector:
+        text: {}
+    start:
+      name: Start time
+      required: true
+      selector:
+        time: {}
+    weekdays:
+      name: Weekdays
+      required: true
+      selector:
+        select:
+          multiple: true
+          options: [mon, tue, wed, thu, fri, sat, sun]
+    minutes:
+      name: Duration
+      required: true
+      selector:
+        number:
+          min: 15
+          max: 240
+          step: 15
+          mode: slider
+    enabled:
+      name: Enabled
+      default: true
+      selector:
+        boolean: {}
+
+remove_schedule:
+  name: Delete heating schedule
+  description: Schedule deletion is currently disabled pending runtime verification.
+  fields:
+    entry_id:
+      name: Heating Scheduler entry
+      required: true
+      selector:
+        text: {}
+    entity_id:
+      name: Schedule entity
+      required: true
+      selector:
+        entity:
+          domain: switch
